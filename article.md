@@ -319,8 +319,8 @@ Workers には、HTML・CSS・JS・画像などのファイルをそのまま配
 
 - `main`（Worker のスクリプト）を書かず、`assets` だけを書いています。これで、ファイルを配るだけの Worker になります
 - `assets.directory: "./"`: ビルドの出力先（`dist/` など）が無いので、**リポジトリのいちばん上をそのまま配ります**
-- `html_handling: "auto-trailing-slash"`: `/foo` と `/foo/` を、`foo.html` か `foo/index.html` にうまく合わせる設定
-- `not_found_handling: "404-page"`: 無いパスは 404 を返す（SPA のように全部 `index.html` に回すことはしない）
+- `html_handling: "auto-trailing-slash"`: `.html` を省いた URL で HTML を返す設定（既定値）。`/foo` は `foo.html` を、`/folder/` は `folder/index.html` を返し、`/foo/` は `/foo` へ、`/folder` は `/folder/` へ 307 でリダイレクトします
+- `not_found_handling: "404-page"`: 無いパスは、いちばん近い `404.html` を 404 で返す（このゲームには `404.html` が無いので、ただの 404 になります）。`"single-page-application"` にすると `index.html` を 200 で返しますが、このゲームはそうしません
 - `workers_dev: true`: `<Worker名>.<アカウントのサブドメイン>.workers.dev` で公開する
 
 リポジトリのいちばん上を配るので、配りたくないファイルは `.assetsignore` で外します（書き方は `.gitignore` と同じです）。
@@ -356,14 +356,14 @@ npx wrangler deploy
 | あとでサーバー処理を足す | 同じ Worker に `main` を書き足せばよい | Pages Functions（`functions/` フォルダ）で書く |
 | URL | `*.workers.dev` | `*.pages.dev` |
 
-Cloudflare は、新しく作るプロジェクトには Workers をすすめる方向に変わってきています。Pages の機能の多くは Workers でも使えるようになっています。細かい違いは時期によって変わるので、使う前に公式ドキュメントで確かめてください。
+公式の「Pages から Workers への移行ガイド」には、「特に書いていない限り、Pages でできることは Workers でもできる」とあり、Workers のほうが機能が広いと書かれています。一方で、Cloudflare で管理していないドメインを独自ドメインにする機能は Workers では使えず、ファイルの置き場所で URL が決まるルーティングや Pages Plugins は Workers では一部だけの対応です。違いは時期によって変わるので、使う前に公式ドキュメント（[Migrate from Pages to Workers](https://developers.cloudflare.com/workers/static-assets/migration-guides/migrate-from-pages/)）で確かめてください。
 
 ## このゲームで Workers を選んだ理由
 
 - **ビルドの無い静的サイトを、そのまま配れる**。`assets.directory: "./"` と `.assetsignore` だけで済み、ビルドの手順も出力フォルダも要りません
 - **設定がファイル 1 つで、コマンド 1 つでデプロイできる**。AI エージェントがコマンドラインだけで最後まで進めるのに向いています。ダッシュボードを操作する手順がありません
 - **あとでサーバーの処理を足せる**。ランキングなどを足すことになっても、同じ Worker にスクリプトを書き足すだけです
-- **無料プランで足りる**。配るのは HTML・CSS・JS と画像だけで、ファイル数は約 20、合計は 2MB 弱です
+- **無料プランで足りる**。公式の料金ページに「静的アセットへのリクエストは無料・無制限（Requests to static assets are free and unlimited）」とあります。このゲームは Worker のスクリプトを持たず、配るのは HTML・CSS・JS と画像だけです。ファイル数は約 20、合計は 2MB 弱で、無料プランの上限（1 バージョンあたり 20,000 ファイル、1 ファイル 25 MiB）よりずっと小さく収まります（2026 年 12 月時点の[公式ドキュメント](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/)による）
 
 # 4. まとめ：AI に作らせるときのコツ
 
